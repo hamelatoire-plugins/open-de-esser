@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open De-Esser: a free de-esser plugin</title>
+  <meta name="description" content="A free, open-source de-esser with split-band and wideband modes, in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:title" content="Open De-Esser">
+  <meta property="og:description" content="A free, open-source de-esser with split-band and wideband modes, in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:image" content="screenshots/plugin-split-band.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Open De-Esser</a>
+    <nav>
+      <a class="hub" href="https://hamelatoire-plugins.github.io/">&larr; All plugins</a>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/hamelatoire-plugins/open-de-esser">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Open De-Esser</h1>
+        <p class="lede">A free de-esser that runs as a plugin in your DAW. It tames harsh
+          "s", "sh" and "t" sounds by turning down just the sibilant band, or the whole signal,
+          while you watch the band on a live spectrum and the reduction scroll by.</p>
+        <ul class="tags">
+          <li>VST3</li>
+          <li>CLAP</li>
+          <li>Audio Unit</li>
+          <li>Windows</li>
+          <li>macOS</li>
+          <li>Linux</li>
+          <li>Free and open source (GPL)</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="#download">Download</a>
+          <a class="button" href="https://github.com/hamelatoire-plugins/open-de-esser">Source on GitHub</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="screenshots/plugin-split-band.png" width="1590" height="900"
+             alt="The de-esser in split-band mode, with the detection band highlighted at 6.5 kHz over a voice's spectrum and a history of gain reduction below">
+        <figcaption>Split-band mode cutting the sibilance at 6.5&nbsp;kHz, with the reduction history below</figcaption>
+      </figure>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="sub">Finds the sibilance, turns it down, and shows you what it did.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Split-band or wideband</h3>
+            <p>Turn down only the sibilant band and leave everything else alone, or duck the
+              whole signal for a more natural sound on some voices.</p>
+          </div>
+          <div class="card">
+            <h3>Band or high-pass detection</h3>
+            <p>Listen to a band from 2 to 16&nbsp;kHz with an adjustable Q, or to everything above
+              the frequency. Drag the band on the spectrum to move it.</p>
+          </div>
+          <div class="card">
+            <h3>Threshold, ratio and depth</h3>
+            <p>Set where it starts, how hard it pushes back (1:1 to 20:1) and the most it ever
+              takes off (up to 30&nbsp;dB), with attack and release.</p>
+          </div>
+          <div class="card">
+            <h3>Relative threshold</h3>
+            <p>Let the threshold follow the overall level, so one setting works on whispered
+              and shouted lines alike.</p>
+          </div>
+          <div class="card">
+            <h3>Listen</h3>
+            <p>Hear what the detector hears, to find exactly where the sibilance sits.</p>
+          </div>
+          <div class="card">
+            <h3>Stereo link</h3>
+            <p>Share the detection between the channels, from fully independent to fully
+              linked, so the stereo image stays put.</p>
+          </div>
+          <div class="card">
+            <h3>See what it does</h3>
+            <p>The input and output spectra with the band and the live cut drawn over them, a
+              level meter against the threshold, a gain reduction meter and ten seconds of
+              reduction history.</p>
+          </div>
+          <div class="card">
+            <h3>Free, for good</h3>
+            <p>Licensed GPL-3.0-or-later. Read it, build it, change it.</p>
+          </div>
+        </div>
+        <figure class="shot wide">
+          <img src="screenshots/plugin-wideband-relative.png" width="1590" height="900" loading="lazy"
+               alt="The de-esser in wideband mode with high-pass detection and a relative threshold">
+          <figcaption>Wideband mode with high-pass detection and a relative threshold</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="formats">
+      <div class="wrap">
+        <h2>Formats</h2>
+        <p class="sub">All three formats run the same de-esser.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>VST3</h3>
+            <p>For most DAWs: Ableton Live, Cubase, Studio One, Reaper, FL Studio, Bitwig and more.</p>
+          </div>
+          <div class="card">
+            <h3>CLAP</h3>
+            <p>For DAWs with CLAP support, such as Bitwig, Reaper and Studio One.</p>
+          </div>
+          <div class="card">
+            <h3>Audio Unit</h3>
+            <p>For Logic Pro and GarageBand on macOS, which only load Audio Units.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p class="sub">Every download comes from the
+          <a href="https://github.com/hamelatoire-plugins/open-de-esser/releases/latest">latest release on GitHub</a>.</p>
+
+        <!--
+          Each link with data-asset points at releases/latest/download/<asset>, so it works with
+          no script. download.js checks the latest release: if there isn't one, the links fall
+          back to the releases page; if there is, links to files it doesn't have are hidden, and
+          links with data-asset-pattern (file names that carry the version) are filled in.
+          A link with data-fallback stays, pointing at the latest release page, when the file
+          isn't found.
+        -->
+        <div class="grid">
+          <div class="card platform">
+            <h3>Windows <small>64-bit</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset-pattern="-windows-setup\.exe$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-de-esser/releases/latest">
+                  <strong>Installer</strong><span>Installs the VST3 and CLAP plugins</span></a>
+              </li>
+              <li>
+                <a data-asset="open-de-esser-plugins-windows.zip"
+                   href="https://github.com/hamelatoire-plugins/open-de-esser/releases/latest/download/open-de-esser-plugins-windows.zip">
+                  <strong>VST3 and CLAP</strong><span>open-de-esser-plugins-windows.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>macOS <small>Apple Silicon and Intel</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-de-esser-plugins-macos-universal.zip"
+                   href="https://github.com/hamelatoire-plugins/open-de-esser/releases/latest/download/open-de-esser-plugins-macos-universal.zip">
+                  <strong>VST3, CLAP and Audio Unit</strong><span>open-de-esser-plugins-macos-universal.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>Linux <small>x86-64</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-de-esser-plugins-linux.zip"
+                   href="https://github.com/hamelatoire-plugins/open-de-esser/releases/latest/download/open-de-esser-plugins-linux.zip">
+                  <strong>VST3 and CLAP</strong><span>open-de-esser-plugins-linux.zip</span></a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="release-note" id="release-note">Can't find your file? See
+          <a href="https://github.com/hamelatoire-plugins/open-de-esser/releases">all releases</a>.</p>
+
+        <div class="install">
+          <h3>Installing the plugins</h3>
+          <p>On Windows, the installer puts the plugins in the right folders for you. Otherwise,
+            unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
+            folders, then rescan plugins in your DAW. On macOS, the Audio Unit
+            (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
+          <table>
+            <thead>
+              <tr><th>System</th><th>VST3</th><th>CLAP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code></td><td><code>C:\Program Files\Common Files\CLAP</code></td></tr>
+              <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td></tr>
+              <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
+            </tbody>
+          </table>
+          <p>The macOS builds aren't signed, so macOS blocks them at first. After copying them,
+            clear the quarantine flag with <code>xattr -dr com.apple.quarantine</code> on each
+            bundle.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Open De-Esser is free software under the
+      <a href="https://github.com/hamelatoire-plugins/open-de-esser/blob/main/COPYING">GPL-3.0-or-later</a>.
+      Source, issues and build instructions are on
+      <a href="https://github.com/hamelatoire-plugins/open-de-esser">GitHub</a>.
+      It's one of the free <a href="https://hamelatoire-plugins.github.io/">Hamelatoire audio plugins</a>.
+      VST is a trademark of Steinberg Media Technologies GmbH.
+    </div>
+  </footer>
+
+  <script src="download.js" defer></script>
+</body>
+</html>
