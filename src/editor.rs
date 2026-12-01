@@ -1,5 +1,6 @@
 use crate::deesser::{BandFilters, FilterMode, FLOOR_DB};
 use crate::display::{self, Smoother};
+use crate::presets::{current, PRESETS};
 use crate::{DeEsserParams, Filter, Mode, Shared};
 use egui::{self, Align2, Color32, FontId, Mesh, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use nice_plug::{context::gui::GuiContext, editor::dpi::LogicalSize, prelude::*};
@@ -187,7 +188,7 @@ impl NiceEguiApp for DeEsserEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, setter, params, state);
+                    top_bar(ui, gui, setter, params, state);
                     ui.add_space(6.0);
                     knobs(ui, setter, params);
                     ui.add_space(8.0);
@@ -214,7 +215,7 @@ fn set<P: Param>(setter: &ParamSetter, param: &P, value: P::Plain) {
     setter.end_set_parameter(param);
 }
 
-fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams, state: &mut State) {
+fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &DeEsserParams, state: &mut State) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN DE-ESSER").size(17.0).strong().color(Color32::from_gray(225)));
         ui.add_space(16.0);
@@ -250,6 +251,22 @@ fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams, stat
         {
             set(setter, &params.relative, !relative);
         }
+        ui.add_space(16.0);
+        ui.label(RichText::new("PRESET").color(LABEL));
+        let selected = current(params);
+        egui::ComboBox::from_id_salt("preset")
+            .width(140.0)
+            .selected_text(selected.map_or("Custom", |p| p.name))
+            .show_ui(ui, |ui| {
+                for preset in &PRESETS {
+                    let is = selected.is_some_and(|p| p.name == preset.name);
+                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
+                        preset.apply(params, gui);
+                    }
+                }
+            })
+            .response
+            .on_hover_text(selected.map_or("Your own settings. Pick a preset to start from", |p| p.description));
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let listen = params.listen.value();

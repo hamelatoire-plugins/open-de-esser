@@ -6,6 +6,12 @@ A de-esser plugin, in VST3 and CLAP formats (plus Audio Unit on macOS), written 
 
 <img src="docs/screenshots/plugin-split-band.png" alt="The de-esser in split-band mode, with the detection band highlighted at 6.5 kHz over a voice's spectrum and a history of gain reduction below" width="760">
 
+- **Factory presets** in the header: Male Vocal, Female Vocal, Gentle Dialogue, Harsh
+  Sibilance, Wideband Vocal, Cymbal Tamer and Fret Squeak. A preset sets every control except
+  Listen, goes through the host so it can be undone, and the menu shows "Custom" once you move
+  a knob.
+
+  <img src="docs/screenshots/preset-menu.png" alt="The header with the PRESET menu after the Mode, Filter and Relative switches" width="760">
 - **Split-band** mode turns down only the sibilant band and leaves the rest alone.
   **Wideband** mode turns down the whole signal, which can sound more natural on some voices.
 - **Band** detection listens to a band around the **Frequency** (2 to 16 kHz) as wide as the
@@ -116,7 +122,8 @@ leaves content outside the band within 0.25 dB at full reduction; that the band 
 complement sum back to the input sample for sample when there's no reduction, and that
 split-band never boosts any frequency; that wideband turns everything down together; that the
 relative threshold gives the same reduction 20 dB apart; and that listen, stereo link and
-retuning behave. The spectrum and display tests come from Open Spectrum Analyzer.
+retuning behave; and that every factory preset names real parameters in range, cuts a
+loud tone without NaNs and is recognised until a knob moves. The spectrum and display tests come from Open Spectrum Analyzer.
 
 ## Releases
 
