@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 pub mod deesser;
 pub mod display;
 mod editor;
+pub mod presets;
 pub mod spectrum;
 
 use deesser::{DeEsser, FilterMode, ProcessMode, Settings, FLOOR_DB};
@@ -426,6 +427,9 @@ impl Vst3Plugin for DeEsserPlugin {
     const VST3_SUBCATEGORIES: &'static [Vst3SubCategory] =
         &[Vst3SubCategory::Fx, Vst3SubCategory::Dynamics];
 }
+
+#[cfg(test)]
+mod tests;
 
 nice_export_clap!(DeEsserPlugin);
 nice_export_vst3!(DeEsserPlugin);
