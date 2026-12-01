@@ -24,7 +24,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 
 - **Transparent at no reduction:** split-band mode is `x - (1 - g) * band(x)`, so with no reduction the output is the input sample for sample (ADR 0003). Keep that form when changing the filters; the tests check it, and that split-band never boosts.
 - **Real-time safe `process`:** the DSP and, while the window is open, two FFTs run on the audio thread (ADR 0006). Allocate every buffer in `activate()`, and only ever `try_lock` the shared spectrum there. `assert_process_allocs` fails debug builds that allocate in `process`, so test with a debug build after touching that path.
-- **Saved identities are permanent:** hosts save the parameter `#[id]`s, the `Filter` and `Mode` variant `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (`Hmlt`/`Dess`, ADR 0010) and the installer's `AppId` (ADR 0009). Renaming one breaks every saved session or install, so add new ones beside the old ones.
+- **Saved identities are permanent:** hosts save the parameter `#[id]`s, the `Filter` and `Mode` variant `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (`Hmlt`/`Dess`, ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0012). Renaming one breaks every saved session or install, so add new ones beside the old ones.
 - **GPL-3.0-or-later:** the project's licence (ADR 0002). A new dependency needs a GPL-compatible licence.
 
 ## Pull requests
