@@ -21,4 +21,4 @@ A PRESET menu in the header, after the Mode, Filter and Relative switches, offer
 
 - A new parameter goes back to its default whenever a preset is applied. Give it a value in the presets that need one, or add it to `KEPT`.
 - `nan_free_through_every_preset`, `presets_name_real_parameters_in_range` and `an_applied_preset_is_recognised_until_a_knob_moves` in `src/tests.rs` cover the presets; how they sound still needs listening to.
-- The menu isn't saved: it's worked out from the parameters, so a session reopens on the preset it still matches.
+- The factory part of the menu isn't saved: it's worked out from the parameters, so a session reopens on the preset it still matches. The selected user preset's name is saved (ADR 0014).

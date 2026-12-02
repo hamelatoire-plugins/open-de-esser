@@ -1,7 +1,8 @@
 use crate::deesser::{BandFilters, FilterMode, FLOOR_DB};
 use crate::display::{self, Smoother};
-use crate::presets::{current, PRESETS};
-use crate::{DeEsserParams, Filter, Mode, Shared};
+use crate::presets::{current, KEPT, PRESETS};
+use crate::user_presets::{Factory, PresetMenu};
+use crate::{DeEsserParams, DeEsserPlugin, Filter, Mode, Shared};
 use egui::{self, Align2, Color32, FontId, Mesh, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use nice_plug::{context::gui::GuiContext, editor::dpi::LogicalSize, prelude::*};
 use nice_plug_egui::{
@@ -139,7 +140,13 @@ pub fn create(
         editor_state,
         RepaintNotifier::new(),
         EguiNiceSettings::new().with_resize_hint(ResizeHint::resizable().with_min_logical_size(MIN_SIZE)),
-        DeEsserEditor { params, shared, gui: None, state: State::default() },
+        DeEsserEditor {
+            presets: PresetMenu::new(DeEsserPlugin::NAME, DeEsserPlugin::CLAP_ID, &KEPT, params.user_preset.clone()),
+            params,
+            shared,
+            gui: None,
+            state: State::default(),
+        },
     )
 }
 
@@ -149,6 +156,7 @@ pub struct DeEsserEditor {
     /// Only set while the window is open.
     gui: Option<GuiContext>,
     state: State,
+    presets: PresetMenu,
 }
 
 impl NiceEguiApp for DeEsserEditor {
@@ -164,6 +172,7 @@ impl NiceEguiApp for DeEsserEditor {
         style.visuals.selection.bg_fill = ACCENT.gamma_multiply(0.6);
         ctx.set_global_style(style);
         self.gui = Some(gui);
+        self.presets.refresh();
         Ok(())
     }
 
@@ -176,7 +185,7 @@ impl NiceEguiApp for DeEsserEditor {
             return;
         };
         let setter = &gui.param_setter();
-        let (params, shared, state) = (&*self.params, &*self.shared, &mut self.state);
+        let (params, shared, state, presets) = (&*self.params, &*self.shared, &mut self.state, &mut self.presets);
         let advanced = params.advanced_view.load(Ordering::Relaxed);
 
         // The display moves all the time, so draw every frame.
@@ -189,7 +198,7 @@ impl NiceEguiApp for DeEsserEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, gui, setter, params, state, advanced);
+                    top_bar(ui, gui, setter, params, state, presets, advanced);
                     ui.add_space(6.0);
                     knobs(ui, setter, params, advanced);
                     ui.add_space(8.0);
@@ -222,6 +231,7 @@ fn top_bar(
     setter: &ParamSetter,
     params: &DeEsserParams,
     state: &mut State,
+    presets: &mut PresetMenu,
     advanced: bool,
 ) {
     ui.horizontal(|ui| {
@@ -272,20 +282,11 @@ fn top_bar(
         }
         ui.add_space(12.0);
         ui.label(RichText::new("PRESET").color(LABEL));
-        let selected = current(params);
-        egui::ComboBox::from_id_salt("preset")
-            .width(116.0)
-            .selected_text(selected.map_or("Custom", |p| p.name))
-            .show_ui(ui, |ui| {
-                for preset in &PRESETS {
-                    let is = selected.is_some_and(|p| p.name == preset.name);
-                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
-                        preset.apply(params, gui);
-                    }
-                }
-            })
-            .response
-            .on_hover_text(selected.map_or("Your own settings. Pick a preset to start from", |p| p.description));
+        let factory: Vec<Factory> = PRESETS.iter().map(|p| Factory { name: p.name, description: p.description }).collect();
+        let selected = current(params).and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
+        if let Some(preset) = presets.ui(ui, params, gui, &factory, selected).and_then(|i| PRESETS.get(i)) {
+            preset.apply(params, gui);
+        }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let listen = params.listen.value();

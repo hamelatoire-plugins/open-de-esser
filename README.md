@@ -18,6 +18,12 @@ A de-esser plugin, in VST3 and CLAP formats (plus Audio Unit on macOS), written 
   Sibilance, Wideband Vocal, Cymbal Tamer and Fret Squeak. A preset sets every control except
   Listen, goes through the host so it can be undone, and the menu shows "Custom" once you move
   a knob.
+- **User presets**: **Save** the current settings under a name, pick them from the same menu
+  under the factory presets, and **Delete** them. Each is a JSON file you can back up or
+  share, in `Documents\Hamelatoire\Open De-Esser\Presets` on Windows,
+  `~/Documents/Hamelatoire/Open De-Esser/Presets` on Linux and
+  `~/Library/Audio/Presets/Hamelatoire/Open De-Esser/Presets` on macOS; **Folder** opens it. The
+  menu remembers the preset with the project. See [ADR 0014](docs/adr/0014-user-presets.md).
 
   <img src="docs/screenshots/preset-menu.png" alt="The header with the PRESET menu after the Mode, Filter and Relative switches" width="760">
 - **Split-band** mode turns down only the sibilant band and leaves the rest alone.
@@ -161,7 +167,7 @@ complement sum back to the input sample for sample when there's no reduction, an
 split-band never boosts any frequency; that wideband turns everything down together; that the
 relative threshold gives the same reduction 20 dB apart; and that listen, stereo link and
 retuning behave; and that every factory preset names real parameters in range, cuts a
-loud tone without NaNs and is recognised until a knob moves; and that the simple view names the hidden controls that are away from their defaults and the view is saved with the session. The spectrum and display tests come from Open Spectrum Analyzer.
+loud tone without NaNs and is recognised until a knob moves; and that the simple view names the hidden controls that are away from their defaults and the view is saved with the session; and that user presets round-trip through their files, skipping bad ones and keeping unknown IDs out. The spectrum and display tests come from Open Spectrum Analyzer.
 
 ## Releases
 

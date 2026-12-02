@@ -1,13 +1,14 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 pub mod deesser;
 pub mod display;
 mod editor;
 pub mod presets;
 pub mod spectrum;
+pub mod user_presets;
 
 use deesser::{DeEsser, FilterMode, ProcessMode, Settings, FLOOR_DB};
 use spectrum::SpectrumAnalyzer;
@@ -113,6 +114,11 @@ pub struct DeEsserParams {
     /// Outputs the detection signal, to hear what the de-esser reacts to.
     #[id = "listen"]
     pub listen: BoolParam,
+
+    /// The user preset last loaded or saved, so the menu still shows it after the editor or
+    /// the project is reopened (ADR 0016).
+    #[persist = "user-preset"]
+    pub user_preset: Arc<RwLock<String>>,
 }
 
 fn format_hz(hz: f32) -> String {
@@ -205,6 +211,7 @@ impl Default for DeEsserParams {
                 .with_step_size(1.0)
                 .with_unit(" %"),
             listen: BoolParam::new("Listen", false),
+            user_preset: Arc::new(RwLock::new(String::new())),
         }
     }
 }
