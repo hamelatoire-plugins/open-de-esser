@@ -177,6 +177,7 @@ impl NiceEguiApp for DeEsserEditor {
         };
         let setter = &gui.param_setter();
         let (params, shared, state) = (&*self.params, &*self.shared, &mut self.state);
+        let advanced = params.advanced_view.load(Ordering::Relaxed);
 
         // The display moves all the time, so draw every frame.
         ui.ctx().request_repaint();
@@ -188,9 +189,9 @@ impl NiceEguiApp for DeEsserEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, gui, setter, params, state);
+                    top_bar(ui, gui, setter, params, state, advanced);
                     ui.add_space(6.0);
-                    knobs(ui, setter, params);
+                    knobs(ui, setter, params, advanced);
                     ui.add_space(8.0);
 
                     let full = ui.available_rect_before_wrap();
@@ -215,31 +216,49 @@ fn set<P: Param>(setter: &ParamSetter, param: &P, value: P::Plain) {
     setter.end_set_parameter(param);
 }
 
-fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &DeEsserParams, state: &mut State) {
+fn top_bar(
+    ui: &mut egui::Ui,
+    gui: &GuiContext,
+    setter: &ParamSetter,
+    params: &DeEsserParams,
+    state: &mut State,
+    advanced: bool,
+) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN DE-ESSER").size(17.0).strong().color(Color32::from_gray(225)));
-        ui.add_space(16.0);
+        ui.add_space(8.0);
+        for (text, value, hover) in [
+            ("SIMPLE", false, "The main controls only. The hidden ones keep working as set"),
+            ("ADVANCED", true, "Every control: mode, filter, Q, ratio, attack, release and stereo link"),
+        ] {
+            if ui.add_sized([64.0, 20.0], egui::Button::selectable(advanced == value, text)).on_hover_text(hover).clicked() {
+                params.advanced_view.store(value, Ordering::Relaxed);
+            }
+        }
+        ui.add_space(6.0);
 
-        let mode = params.mode.value();
-        for (option, tip) in [
-            (Mode::Split, "Turns down only the sibilant band and leaves the rest alone"),
-            (Mode::Wide, "Turns down the whole signal while sibilance is over the threshold"),
-        ] {
-            if ui.selectable_label(mode == option, Mode::variants()[option.to_index()]).on_hover_text(tip).clicked() {
-                set(setter, &params.mode, option);
+        if advanced {
+            let mode = params.mode.value();
+            for (option, tip) in [
+                (Mode::Split, "Turns down only the sibilant band and leaves the rest alone"),
+                (Mode::Wide, "Turns down the whole signal while sibilance is over the threshold"),
+            ] {
+                if ui.selectable_label(mode == option, Mode::variants()[option.to_index()]).on_hover_text(tip).clicked() {
+                    set(setter, &params.mode, option);
+                }
             }
-        }
-        ui.separator();
-        let filter = params.filter.value();
-        for (option, tip) in [
-            (Filter::Band, "Listens to a band around the frequency, as wide as the Q"),
-            (Filter::HighPass, "Listens to everything above the frequency"),
-        ] {
-            if ui.selectable_label(filter == option, Filter::variants()[option.to_index()]).on_hover_text(tip).clicked() {
-                set(setter, &params.filter, option);
+            ui.separator();
+            let filter = params.filter.value();
+            for (option, tip) in [
+                (Filter::Band, "Listens to a band around the frequency, as wide as the Q"),
+                (Filter::HighPass, "Listens to everything above the frequency"),
+            ] {
+                if ui.selectable_label(filter == option, Filter::variants()[option.to_index()]).on_hover_text(tip).clicked() {
+                    set(setter, &params.filter, option);
+                }
             }
+            ui.separator();
         }
-        ui.separator();
         let relative = params.relative.value();
         if ui
             .selectable_label(relative, "Relative")
@@ -251,11 +270,11 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &D
         {
             set(setter, &params.relative, !relative);
         }
-        ui.add_space(16.0);
+        ui.add_space(12.0);
         ui.label(RichText::new("PRESET").color(LABEL));
         let selected = current(params);
         egui::ComboBox::from_id_salt("preset")
-            .width(140.0)
+            .width(116.0)
             .selected_text(selected.map_or("Custom", |p| p.name))
             .show_ui(ui, |ui| {
                 for preset in &PRESETS {
@@ -286,28 +305,61 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &D
     });
 }
 
-fn knobs(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams) {
+/// The knob row. Both views keep it at the same height, so the spectrum doesn't move when
+/// switching; the simple view uses the room its hidden knobs leave for the hidden-settings note.
+fn knobs(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams, advanced: bool) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 62.0), Sense::hover());
     ui.painter().rect_filled(rect, 6.0, PANEL);
     let band = params.filter.value() == Filter::Band;
     let threshold = if params.relative.value() { &params.relative_threshold } else { &params.threshold };
-    let knobs: [(&FloatParam, &str, bool); 8] = [
-        (&params.freq, "FREQ", true),
-        (&params.q, "Q", band),
-        (threshold, "THRESH", true),
-        (&params.ratio, "RATIO", true),
-        (&params.depth, "DEPTH", true),
-        (&params.attack, "ATTACK", true),
-        (&params.release, "RELEASE", true),
-        (&params.link, "LINK", true),
-    ];
-    let cell = rect.width() / knobs.len() as f32;
+    let knobs: Vec<(&FloatParam, &str, bool)> = if advanced {
+        vec![
+            (&params.freq, "FREQ", true),
+            (&params.q, "Q", band),
+            (threshold, "THRESH", true),
+            (&params.ratio, "RATIO", true),
+            (&params.depth, "DEPTH", true),
+            (&params.attack, "ATTACK", true),
+            (&params.release, "RELEASE", true),
+            (&params.link, "LINK", true),
+        ]
+    } else {
+        vec![(&params.freq, "FREQ", true), (threshold, "THRESH", true), (&params.depth, "DEPTH", true)]
+    };
+    // The same cell width in both views, so the simple view's knobs sit where they were.
+    let cell = rect.width() / 8.0;
+    if !advanced {
+        hidden_note(ui, Rect::from_min_max(Pos2::new(rect.left() + cell * 3.0 + 8.0, rect.top()), rect.max), params);
+    }
     for (i, &(param, label, enabled)) in knobs.iter().enumerate() {
         let area = Rect::from_min_size(
             Pos2::new(rect.left() + cell * i as f32 + 8.0, rect.top() + 7.0),
             Vec2::new(cell - 12.0, 48.0),
         );
         knob(ui, setter, param, label, area, enabled);
+    }
+}
+
+/// In the simple view, says which hidden controls are away from their defaults and still
+/// shaping the sound. Clicking it opens the advanced view.
+fn hidden_note(ui: &mut egui::Ui, rect: Rect, params: &DeEsserParams) {
+    let hidden = params.hidden_changes();
+    let (text, color) = if hidden.is_empty() {
+        ("Mode, filter, Q, ratio, attack, release and stereo link are in Advanced".to_owned(), LABEL.gamma_multiply(0.6))
+    } else {
+        (format!("Also set in Advanced: {}", hidden.join(", ")), BAND)
+    };
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(Vec2::new(8.0, 0.0))).layout(
+        egui::Layout::left_to_right(egui::Align::Center),
+    ));
+    let label = egui::Label::new(RichText::new(text).size(12.0).color(color)).truncate().sense(Sense::click());
+    let hover = if hidden.is_empty() {
+        "Click to show every control"
+    } else {
+        "These controls are hidden here but still shape the sound. Click to show them"
+    };
+    if child.add(label).on_hover_text(hover).clicked() {
+        params.advanced_view.store(true, Ordering::Relaxed);
     }
 }
 

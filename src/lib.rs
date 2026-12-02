@@ -1,6 +1,6 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub mod deesser;
@@ -62,6 +62,11 @@ pub enum Mode {
 
 #[derive(Params)]
 pub struct DeEsserParams {
+    /// Whether the editor shows every control or only the main ones (ADR 0012). Saved with
+    /// the session but not a parameter: it changes nothing in the sound.
+    #[persist = "advanced_view"]
+    pub advanced_view: Arc<AtomicBool>,
+
     /// The detection frequency.
     #[id = "freq"]
     pub freq: FloatParam,
@@ -140,6 +145,7 @@ impl Default for DeEsserParams {
     fn default() -> Self {
         let defaults = Settings::default();
         Self {
+            advanced_view: Arc::new(AtomicBool::new(false)),
             freq: FloatParam::new(
                 "Frequency",
                 defaults.freq,
@@ -204,6 +210,27 @@ impl Default for DeEsserParams {
 }
 
 impl DeEsserParams {
+    /// The names of the controls only the advanced view shows that are away from their
+    /// defaults, so the simple view can say that something it hides is shaping the sound.
+    /// Q only counts in band mode, since the high-pass filter doesn't use it.
+    pub fn hidden_changes(&self) -> Vec<&'static str> {
+        fn changed<P: Param>(param: &P) -> bool {
+            param.unmodulated_normalized_value() != param.default_normalized_value()
+        }
+        [
+            ("Mode", changed(&self.mode)),
+            ("Filter", changed(&self.filter)),
+            ("Q", self.filter.value() == Filter::Band && changed(&self.q)),
+            ("Ratio", changed(&self.ratio)),
+            ("Attack", changed(&self.attack)),
+            ("Release", changed(&self.release)),
+            ("Stereo link", changed(&self.link)),
+        ]
+        .into_iter()
+        .filter_map(|(name, changed)| changed.then_some(name))
+        .collect()
+    }
+
     /// The settings the DSP runs with now.
     pub fn settings(&self) -> Settings {
         let relative = self.relative.value();

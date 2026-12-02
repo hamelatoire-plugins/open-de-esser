@@ -6,6 +6,14 @@ A de-esser plugin, in VST3 and CLAP formats (plus Audio Unit on macOS), written 
 
 <img src="docs/screenshots/plugin-split-band.png" alt="The de-esser in split-band mode, with the detection band highlighted at 6.5 kHz over a voice's spectrum and a history of gain reduction below" width="760">
 
+- **Simple and advanced views**, picked with SIMPLE and ADVANCED at the top. Simple, the
+  default, shows Frequency, Threshold, Depth, Listen, the Relative switch and the PRESET menu.
+  Advanced adds Mode, Filter, Q, Ratio, Attack, Release and Stereo link. The hidden controls
+  keep working as set, and when one is away from its default the simple view says so in orange
+  ("Also set in Advanced: …"); click it to open the advanced view. The view is saved with the
+  session and changes nothing in the sound (ADR 0013).
+
+  <img src="docs/screenshots/plugin-simple-view.png" alt="The simple view: Frequency, Threshold and Depth knobs, with the spectrum, reduction history and meters" width="760">
 - **Factory presets** in the header: Male Vocal, Female Vocal, Gentle Dialogue, Harsh
   Sibilance, Wideband Vocal, Cymbal Tamer and Fret Squeak. A preset sets every control except
   Listen, goes through the host so it can be undone, and the menu shows "Custom" once you move
@@ -153,7 +161,7 @@ complement sum back to the input sample for sample when there's no reduction, an
 split-band never boosts any frequency; that wideband turns everything down together; that the
 relative threshold gives the same reduction 20 dB apart; and that listen, stereo link and
 retuning behave; and that every factory preset names real parameters in range, cuts a
-loud tone without NaNs and is recognised until a knob moves. The spectrum and display tests come from Open Spectrum Analyzer.
+loud tone without NaNs and is recognised until a knob moves; and that the simple view names the hidden controls that are away from their defaults and the view is saved with the session. The spectrum and display tests come from Open Spectrum Analyzer.
 
 ## Releases
 
