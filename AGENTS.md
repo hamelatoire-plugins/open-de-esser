@@ -20,12 +20,13 @@ Check changes to the editor in a host or the standalone, since the tests only co
 - `src/presets.rs`: the factory presets and the menu's logic (ADR 0011), tested in `src/tests.rs`. A new parameter goes back to its default when a preset is applied; give it a value in the presets that need one, or add it to `KEPT` if presets should leave it alone.
 - `src/user_presets.rs`: user presets as JSON files in the Documents folder (ADR 0014, which copies ADR 0016 from Open Lo-fi). Copied unchanged from Open Lo-fi: fix it there and copy it again, don't edit it here. Its tests run with `cargo test --lib`.
 - `src/spectrum.rs` and `src/display.rs`: taken from Open Spectrum Analyzer.
+- `installer/`: the Windows installer (`windows/`, ADR 0009), the macOS package (`macos/`, ADR 0012) and the Linux packages (`linux/build.sh`: .deb, .rpm and Arch, system-wide, ADR 0015).
 
 ## Rules the code depends on
 
 - **Transparent at no reduction:** split-band mode is `x - (1 - g) * band(x)`, so with no reduction the output is the input sample for sample (ADR 0003). Keep that form when changing the filters; the tests check it, and that split-band never boosts.
 - **Real-time safe `process`:** the DSP and, while the window is open, two FFTs run on the audio thread (ADR 0006). Allocate every buffer in `activate()`, and only ever `try_lock` the shared spectrum there. `assert_process_allocs` fails debug builds that allocate in `process`, so test with a debug build after touching that path.
-- **Saved identities are permanent:** hosts save the parameter `#[id]`s, the `#[persist]` keys (`advanced_view`, `user-preset`), the `Filter` and `Mode` variant `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (`Hmlt`/`Dess`, ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0012). Renaming one breaks every saved session or install, so add new ones beside the old ones.
+- **Saved identities are permanent:** hosts save the parameter `#[id]`s, the `#[persist]` keys (`advanced_view`, `user-preset`), the `Filter` and `Mode` variant `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (`Hmlt`/`Dess`, ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0012) and the Linux package names (ADR 0015). Renaming one breaks every saved session or install, so add new ones beside the old ones.
 - **GPL-3.0-or-later:** the project's licence (ADR 0002). A new dependency needs a GPL-compatible licence.
 
 ## Pull requests
