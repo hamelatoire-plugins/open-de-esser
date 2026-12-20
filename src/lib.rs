@@ -141,6 +141,24 @@ fn parse_hz(text: &str) -> Option<f32> {
     number.trim().parse::<f32>().ok().map(|v| v * scale)
 }
 
+/// Reads a ratio as written (`4:1`) or as a bare number.
+fn parse_ratio(text: &str) -> Option<f32> {
+    let text = text.trim();
+    text.strip_suffix(":1").unwrap_or(text).trim().parse().ok()
+}
+
+/// Reads milliseconds as written (`0.50 ms`), or seconds (`0.5 s`), or a bare number of ms.
+fn parse_ms(text: &str) -> Option<f32> {
+    let text = text.trim().to_lowercase();
+    if let Some(ms) = text.strip_suffix("ms") {
+        ms.trim().parse().ok()
+    } else if let Some(s) = text.strip_suffix('s') {
+        s.trim().parse::<f32>().ok().map(|v| v * 1000.0)
+    } else {
+        text.parse().ok()
+    }
+}
+
 fn format_ms(ms: f32) -> String {
     if ms < 10.0 {
         format!("{ms:.2} ms")
@@ -191,7 +209,8 @@ impl Default for DeEsserParams {
                 FloatRange::Skewed { min: 1.0, max: 20.0, factor: FloatRange::skew_factor(-1.5) },
             )
             .with_step_size(0.1)
-            .with_value_to_string(Arc::new(|r| format!("{r:.1}:1"))),
+            .with_value_to_string(Arc::new(|r| format!("{r:.1}:1")))
+            .with_string_to_value(Arc::new(parse_ratio)),
             depth: FloatParam::new("Depth", defaults.depth, FloatRange::Linear { min: 0.0, max: 30.0 })
                 .with_step_size(0.1)
                 .with_unit(" dB"),
@@ -201,14 +220,16 @@ impl Default for DeEsserParams {
                 FloatRange::Skewed { min: 0.05, max: 20.0, factor: FloatRange::skew_factor(-2.0) },
             )
             .with_step_size(0.01)
-            .with_value_to_string(Arc::new(format_ms)),
+            .with_value_to_string(Arc::new(format_ms))
+            .with_string_to_value(Arc::new(parse_ms)),
             release: FloatParam::new(
                 "Release",
                 defaults.release_ms,
                 FloatRange::Skewed { min: 5.0, max: 500.0, factor: FloatRange::skew_factor(-1.5) },
             )
             .with_step_size(1.0)
-            .with_value_to_string(Arc::new(format_ms)),
+            .with_value_to_string(Arc::new(format_ms))
+            .with_string_to_value(Arc::new(parse_ms)),
             link: FloatParam::new("Stereo Link", defaults.link * 100.0, FloatRange::Linear { min: 0.0, max: 100.0 })
                 .with_step_size(1.0)
                 .with_unit(" %"),

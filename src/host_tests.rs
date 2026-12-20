@@ -59,3 +59,26 @@ fn every_common_sample_rate_stays_finite() {
         assert!(out.iter().any(|f| f[0] != 0.0), "{sr} Hz");
     }
 }
+
+/// The validator rejects subnormal output and warns about slow denormals. After the input goes
+/// silent, the filters and envelopes decay to exactly zero instead of lingering (ADR 0020).
+#[test]
+fn a_silent_tail_decays_to_zero_not_to_subnormals() {
+    for mode in [ProcessMode::Split, ProcessMode::Wide] {
+        for filter in [crate::deesser::FilterMode::Band, crate::deesser::FilterMode::HighPass] {
+            for relative in [false, true] {
+                let settings = Settings { mode, filter, relative, threshold: if relative { -6.0 } else { -30.0 }, ..Settings::default() };
+                let mut de_esser = DeEsser::new(SR, settings);
+                for n in 0..24_000 {
+                    let x = 0.8 * (TAU * 6_000.0 * n as f32 / SR).sin();
+                    de_esser.process(&mut [x, x]);
+                }
+                for n in 0..96_000 {
+                    let mut frame = [0.0f32; 2];
+                    de_esser.process(&mut frame);
+                    assert!(frame.iter().all(|v| *v == 0.0 || v.is_normal()), "{mode:?} {filter:?} {relative}: {frame:?} at {n}");
+                }
+            }
+        }
+    }
+}
