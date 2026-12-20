@@ -124,3 +124,22 @@ fn the_view_is_saved_with_the_session() {
     loaded.deserialize_fields(&saved);
     assert!(loaded.advanced_view.load(Ordering::Relaxed));
 }
+
+/// Every value a parameter prints reads back to the same value (clap-validator's
+/// `param-conversions`, ADR 0020).
+#[test]
+fn every_parameter_reads_back_what_it_prints() {
+    let params = DeEsserParams::default();
+    for (id, ptr, _) in params.param_map() {
+        for step in 0..=10 {
+            let normalized = step as f32 / 10.0;
+            // SAFETY: the parameters outlive the call, and nothing else reads them meanwhile.
+            let text = unsafe { ptr.normalized_value_to_string(normalized, true) };
+            let back = unsafe { ptr.string_to_normalized_value(&text) };
+            let back = back.unwrap_or_else(|| panic!("{id}: can't read back '{text}'"));
+            // The printed text rounds, so compare what it prints again.
+            let again = unsafe { ptr.normalized_value_to_string(back, true) };
+            assert_eq!(text, again, "{id}");
+        }
+    }
+}

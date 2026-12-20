@@ -89,6 +89,20 @@ pub fn reduction_db(over: f32, ratio: f32, depth: f32) -> f32 {
     (over * (1.0 - 1.0 / ratio.max(1.0))).min(depth.max(0.0))
 }
 
+/// Anything quieter than this (-400 dB) is silence. Filter and envelope tails that decay below
+/// it are set to zero, so they never reach the subnormal range, where the FPU is slow and a
+/// host's validator rejects the output (ADR 0020).
+const SILENCE: f32 = 1e-20;
+
+#[inline]
+fn flush(x: f32) -> f32 {
+    if x.abs() < SILENCE {
+        0.0
+    } else {
+        x
+    }
+}
+
 /// A biquad in transposed direct form II.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Biquad {
@@ -139,8 +153,8 @@ impl Biquad {
     #[inline]
     pub fn process(&mut self, x: f32) -> f32 {
         let y = self.b[0] * x + self.z[0];
-        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
-        self.z[1] = self.b[2] * x - self.a[1] * y;
+        self.z[0] = flush(self.b[1] * x - self.a[0] * y + self.z[1]);
+        self.z[1] = flush(self.b[2] * x - self.a[1] * y);
         y
     }
 
@@ -375,11 +389,11 @@ impl DeEsser {
 
             let rectified = d.abs();
             let k = if rectified > state.envelope { self.attack } else { self.release };
-            state.envelope += k * (rectified - state.envelope);
+            state.envelope = flush(state.envelope + k * (rectified - state.envelope));
             let level = to_db(state.envelope);
 
             let channel_threshold = if s.relative {
-                state.mean_square += self.reference * (x * x - state.mean_square);
+                state.mean_square = flush(state.mean_square + self.reference * (x * x - state.mean_square));
                 // +3 dB so a sine's reference reads its peak, like the detector.
                 let reference = 10.0 * state.mean_square.max(1e-15).log10() + 3.0103;
                 (reference + s.threshold).max(RELATIVE_FLOOR_DB)
@@ -402,7 +416,8 @@ impl DeEsser {
                 detect[ch]
             } else {
                 match s.mode {
-                    ProcessMode::Split => samples[ch] - (1.0 - gain) * band[ch],
+                    // The correction is flushed too: a tiny reduction times a tiny band is subnormal.
+                    ProcessMode::Split => samples[ch] - flush((1.0 - gain) * band[ch]),
                     ProcessMode::Wide => samples[ch] * gain,
                 }
             };
