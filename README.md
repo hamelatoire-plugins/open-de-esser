@@ -47,6 +47,12 @@ A de-esser plugin, in VST3 and CLAP formats (plus Audio Unit on macOS), written 
 
 <img src="docs/screenshots/plugin-wideband-relative.png" alt="The de-esser in wideband mode with high-pass detection and a relative threshold" width="760">
 
+- **Keyboard**: Tab to a knob, then arrow keys turn it (Page Up and Page Down go further,
+  Shift is fine).
+- **Update notice**, off by default: turn on **Check for updates** in the **Updates** menu and
+  at most once a day the plugin asks GitHub for the latest release, sending your IP address and
+  the plugin's version. It only links to the release page.
+
 ## How it works
 
 `src/deesser.rs` splits each channel with a complementary pair: the band, and the input minus
@@ -174,6 +180,10 @@ To build the packages yourself, bundle the plugin, then run `./installer/linux/b
 builds whichever of `dpkg-deb`, `rpmbuild` and `makepkg` is installed, and writes to
 `target/installer/`. Run `makepkg` as a normal user. See
 [ADR 0015](docs/adr/0015-linux-packages.md).
+
+On a Mac with Xcode, `./au/build-auv3.sh` also builds `OpenDeEsser AUv3.app`, which carries
+an Audio Unit v3 extension ([ADR 0018](docs/adr/0018-auv3-through-clap-wrapper.md)). Put it in
+`/Applications` and open it once so hosts list it.
 
 ## Tests
 
