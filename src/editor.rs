@@ -244,6 +244,8 @@ fn top_bar(
     presets: &mut PresetMenu,
     advanced: bool,
 ) {
+    // Two rows: with every advanced control, one is wider than the window. Both views use two, so
+    // the spectrum doesn't move when switching.
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN DE-ESSER").size(17.0).strong().color(Color32::from_gray(225)));
         ui.add_space(8.0);
@@ -290,13 +292,6 @@ fn top_bar(
         {
             set(setter, &params.relative, !relative);
         }
-        ui.add_space(12.0);
-        ui.label(RichText::new("PRESET").color(LABEL));
-        let factory: Vec<Factory> = PRESETS.iter().map(|p| Factory { name: p.name, description: p.description }).collect();
-        let selected = current(params).and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
-        if let Some(preset) = presets.ui(ui, params, gui, &factory, selected).and_then(|i| PRESETS.get(i)) {
-            preset.apply(params, gui);
-        }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let listen = params.listen.value();
@@ -313,6 +308,14 @@ fn top_bar(
                 state.max_reduction = 0.0;
             }
         });
+    });
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("PRESET").color(LABEL));
+        let factory: Vec<Factory> = PRESETS.iter().map(|p| Factory { name: p.name, description: p.description }).collect();
+        let selected = current(params).and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
+        if let Some(preset) = presets.ui(ui, params, gui, &factory, selected).and_then(|i| PRESETS.get(i)) {
+            preset.apply(params, gui);
+        }
     });
 }
 
