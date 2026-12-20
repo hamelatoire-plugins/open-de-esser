@@ -1,6 +1,8 @@
+use crate::accessibility::key_step;
 use crate::deesser::{BandFilters, FilterMode, FLOOR_DB};
 use crate::display::{self, Smoother};
 use crate::presets::{current, KEPT, PRESETS};
+use crate::update_check::{self, Notice, Updates};
 use crate::user_presets::{Factory, PresetMenu};
 use crate::{DeEsserParams, DeEsserPlugin, Filter, Mode, Shared};
 use egui::{self, Align2, Color32, FontId, Mesh, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
@@ -146,6 +148,7 @@ pub fn create(
             shared,
             gui: None,
             state: State::default(),
+            updates: Updates::new(),
         },
     )
 }
@@ -157,6 +160,7 @@ pub struct DeEsserEditor {
     gui: Option<GuiContext>,
     state: State,
     presets: PresetMenu,
+    updates: Updates,
 }
 
 impl NiceEguiApp for DeEsserEditor {
@@ -173,6 +177,8 @@ impl NiceEguiApp for DeEsserEditor {
         ctx.set_global_style(style);
         self.gui = Some(gui);
         self.presets.refresh();
+        // Only does anything if the user has turned the update check on (ADR 0016).
+        self.updates.start();
         Ok(())
     }
 
@@ -187,6 +193,7 @@ impl NiceEguiApp for DeEsserEditor {
         let setter = &gui.param_setter();
         let (params, shared, state, presets) = (&*self.params, &*self.shared, &mut self.state, &mut self.presets);
         let advanced = params.advanced_view.load(Ordering::Relaxed);
+        let updates = &mut self.updates;
 
         // The display moves all the time, so draw every frame.
         ui.ctx().request_repaint();
@@ -213,6 +220,9 @@ impl NiceEguiApp for DeEsserEditor {
 
                     spectrum(ui, spectrum_rect, setter, params, shared, state);
                     history(ui, history_rect, params, state);
+                    // In the history's corner, where it stays on screen at every size.
+                    let corner = Rect::from_min_size(history_rect.min + Vec2::new(160.0, 9.0), Vec2::new(110.0, 20.0));
+                    update_menu(&mut ui.new_child(egui::UiBuilder::new().max_rect(corner)), updates);
                     meters(ui, meters_rect, shared, state);
                 });
             });
@@ -306,6 +316,44 @@ fn top_bar(
     });
 }
 
+/// The update menu (ADR 0016), in the history's top left corner: the notice when a newer release is out, and the opt-in
+/// setting. The text says exactly what is sent. Nothing is downloaded or installed.
+fn update_menu(ui: &mut egui::Ui, updates: &mut Updates) {
+    let notice: Option<Notice> = updates.visible();
+    // A new release colours the menu's text, and the words change, so it isn't colour alone.
+    let label = match &notice {
+        Some(_) => RichText::new("New version").color(BAND).strong(),
+        None => RichText::new("Updates"),
+    };
+    egui::ComboBox::from_id_salt("update-menu").width(96.0).selected_text(label).show_ui(ui, |ui| {
+        ui.set_min_width(240.0);
+        if let Some(n) = &notice {
+            ui.label(format!("{} is out.", n.tag));
+            if ui.button("Open release page").clicked() {
+                update_check::open_release_page(&n.url);
+            }
+            if ui.button("Skip this version").clicked() {
+                updates.skip(&n.tag);
+            }
+            if ui.button("Dismiss").clicked() {
+                updates.dismiss();
+            }
+            ui.separator();
+        }
+        let mut on = updates.state.enabled;
+        if ui.checkbox(&mut on, "Check for updates").changed() {
+            updates.set_enabled(on);
+        }
+        let note = "Off by default. When on, at most once a day, it asks GitHub for the latest release. Sent: your IP address and this plugin's version. Nothing is downloaded or installed.";
+        ui.add(egui::Label::new(RichText::new(note).small()).wrap());
+    });
+}
+
+/// A ring round the control that has keyboard focus (ADR 0019).
+fn focus_ring(painter: &egui::Painter, centre: Pos2, radius: f32) {
+    painter.circle_stroke(centre, radius + 2.0, Stroke::new(2.0_f32, Color32::WHITE));
+}
+
 /// The knob row. Both views keep it at the same height, so the spectrum doesn't move when
 /// switching; the simple view uses the room its hidden knobs leave for the hidden-settings note.
 fn knobs(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams, advanced: bool) {
@@ -346,7 +394,7 @@ fn knobs(ui: &mut egui::Ui, setter: &ParamSetter, params: &DeEsserParams, advanc
 fn hidden_note(ui: &mut egui::Ui, rect: Rect, params: &DeEsserParams) {
     let hidden = params.hidden_changes();
     let (text, color) = if hidden.is_empty() {
-        ("Mode, filter, Q, ratio, attack, release and stereo link are in Advanced".to_owned(), LABEL.gamma_multiply(0.6))
+        ("Mode, filter, Q, ratio, attack, release and stereo link are in Advanced".to_owned(), LABEL)
     } else {
         (format!("Also set in Advanced: {}", hidden.join(", ")), BAND)
     };
@@ -391,6 +439,21 @@ fn knob(ui: &mut egui::Ui, setter: &ParamSetter, param: &FloatParam, label: &str
     if response.drag_stopped() {
         setter.end_set_parameter(param);
     }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, enabled, format!("{label}: {param}")));
+    // With focus, the arrow keys and Page Up and Down turn the knob (ADR 0019).
+    if enabled && response.has_focus() {
+        let step = key_step(ui);
+        if step != 0.0 {
+            // The parameters round to their step size, so move at least one step.
+            let now = param.unmodulated_normalized_value();
+            let mut next = param.preview_plain((now + step).clamp(0.0, 1.0));
+            let plain = param.unmodulated_plain_value();
+            if next == plain {
+                next = if step > 0.0 { param.next_step(plain, false) } else { param.previous_step(plain, false) };
+            }
+            set(setter, param, next);
+        }
+    }
 
     let painter = ui.painter();
     let dim = if enabled { 1.0 } else { 0.35 };
@@ -415,6 +478,10 @@ fn knob(ui: &mut egui::Ui, setter: &ParamSetter, param: &FloatParam, label: &str
         [center + Vec2::angled(angle) * (radius - 16.0), center + Vec2::angled(angle) * (radius - 7.0)],
         Stroke::new(3.0_f32, Color32::WHITE.gamma_multiply(dim)),
     );
+
+    if response.has_focus() {
+        focus_ring(painter, center, radius);
+    }
 
     let text_x = knob_rect.right() + 8.0;
     painter.text(
@@ -773,5 +840,35 @@ fn meters(ui: &mut egui::Ui, rect: Rect, shared: &Shared, state: &mut State) {
     );
     if response.on_hover_text("Most reduction so far. Click to reset.").clicked() {
         state.max_reduction = 0.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! The palette's contrast (ADR 0019), checked on the real constants.
+
+    use super::*;
+    use crate::accessibility::contrast;
+
+    fn rgb(c: Color32) -> [u8; 3] {
+        [c.r(), c.g(), c.b()]
+    }
+
+    #[test]
+    fn text_passes_aa_on_every_background() {
+        for bg in [BACKGROUND, PANEL, GRAPH] {
+            for fg in [LABEL, BAND, ACCENT] {
+                let ratio = contrast(rgb(fg), rgb(bg));
+                assert!(ratio >= 4.5, "{fg:?} on {bg:?} is {ratio:.2}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_frequency_tag_and_the_marks_pass() {
+        assert!(contrast([0, 0, 0], rgb(BAND)) >= 4.5);
+        for bg in [PANEL, GRAPH] {
+            assert!(contrast(rgb(METER), rgb(bg)) >= 3.0);
+        }
     }
 }

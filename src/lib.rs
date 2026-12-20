@@ -3,11 +3,13 @@ use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
+pub mod accessibility;
 pub mod deesser;
 pub mod display;
 mod editor;
 pub mod presets;
 pub mod spectrum;
+pub mod update_check;
 pub mod user_presets;
 
 use deesser::{DeEsser, FilterMode, ProcessMode, Settings, FLOOR_DB};
@@ -462,6 +464,8 @@ impl Vst3Plugin for DeEsserPlugin {
         &[Vst3SubCategory::Fx, Vst3SubCategory::Dynamics];
 }
 
+#[cfg(test)]
+mod host_tests;
 #[cfg(test)]
 mod tests;
 
